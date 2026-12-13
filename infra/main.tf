@@ -64,8 +64,8 @@ resource "aws_lambda_function" "auth_lambda" {
   timeout       = 30
   memory_size   = 512
 
-  filename         = "../target/autoflow-lambda-1.0-SNAPSHOT.jar"
-  source_code_hash = filebase64sha256("../target/autoflow-lambda-1.0-SNAPSHOT.jar")
+  filename         = "../target/lambda.jar"
+  source_code_hash = filebase64sha256("../target/lambda.jar")
 
   environment {
     variables = {
