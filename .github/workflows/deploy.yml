@@ -23,7 +23,10 @@ jobs:
           cache: "maven"
 
       - name: Build Maven
-        run: mvn -B clean package -DskipTests
+        run: |
+          mvn -B clean package -DskipTests
+          cp target/autoflow-lambda-0.0.1-SNAPSHOT.jar target/lambda.jar
+          ls -lh target/lambda.jar
 
       - name: Configurar credenciais AWS Academy
         uses: aws-actions/configure-aws-credentials@v4
