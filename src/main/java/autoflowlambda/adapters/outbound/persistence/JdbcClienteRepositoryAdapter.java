@@ -6,6 +6,7 @@ import autoflowlambda.ports.outbound.ClienteRepositoryPort;
 
 import java.sql.*;
 import java.util.Optional;
+import java.util.Properties;
 
 public class JdbcClienteRepositoryAdapter implements ClienteRepositoryPort {
 
@@ -21,9 +22,15 @@ public class JdbcClienteRepositoryAdapter implements ClienteRepositoryPort {
 
     @Override
     public Optional<Cliente> buscarPorCpf(String cpfNormalizado) {
-        String sql = "SELECT id, cpf, status FROM clientes WHERE cpf = ? LIMIT 1";
+        String sql = "SELECT id_cliente, nr_documento FROM tb_clientes WHERE nr_documento = ? LIMIT 1";
 
-        try (Connection conn = DriverManager.getConnection(jdbcUrl, username, password);
+        Properties properties = new Properties();
+        properties.setProperty("user", username);
+        properties.setProperty("password", password);
+        properties.setProperty("connectTimeout", "10");
+        properties.setProperty("socketTimeout", "20");
+
+        try (Connection conn = DriverManager.getConnection(jdbcUrl, properties);
              PreparedStatement stmt = conn.prepareStatement(sql)) {
 
             stmt.setString(1, cpfNormalizado);
@@ -33,15 +40,18 @@ public class JdbcClienteRepositoryAdapter implements ClienteRepositoryPort {
                     return Optional.empty();
                 }
 
-                StatusCliente status = StatusCliente.fromString(rs.getString("status"));
+                StatusCliente status = StatusCliente.ATIVO;
                 return Optional.of(new Cliente(
-                        rs.getString("id"),
-                        rs.getString("cpf"),
+                        rs.getString("id_cliente"),
+                        rs.getString("nr_documento"),
                         status
                 ));
             }
         } catch (SQLException e) {
-            throw new RuntimeException("Erro ao consultar cliente no banco de dados", e);
+            throw new RuntimeException(
+                    "Erro ao consultar cliente no banco de dados: " + e.getMessage(),
+                    e
+            );
         }
     }
 }

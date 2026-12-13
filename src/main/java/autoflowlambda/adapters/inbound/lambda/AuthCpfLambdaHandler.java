@@ -47,7 +47,7 @@ public class AuthCpfLambdaHandler implements RequestHandler<Map<String, Object>,
             return resposta(403, "{\"message\":\"" + e.getMessage() + "\"}");
         } catch (Exception e) {
             if (context != null && context.getLogger() != null) {
-                context.getLogger().log("Erro inesperado na autenticação: " + e.getMessage());
+                context.getLogger().log("Erro inesperado na autenticação: " + e);
             }
             return resposta(500, "{\"message\":\"Erro interno ao autenticar\"}");
         }

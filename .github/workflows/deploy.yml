@@ -1,0 +1,55 @@
+name: Subir Lab AutoFlow (Infra + Banco + Lambda)
+
+on:
+  workflow_dispatch: # Permite rodar manualmente pelo botão "Run workflow" no GitHub
+  push:
+    branches: [ "main" ]
+
+permissions:
+  contents: read
+
+jobs:
+  deploy-lab:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout do código
+        uses: actions/checkout@v4
+
+      - name: Configurar Java e compilar JAR
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "21"
+          cache: "maven"
+
+      - name: Build Maven
+        run: mvn -B clean package -DskipTests
+
+      - name: Configurar credenciais AWS Academy
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
+          aws-region: ${{ secrets.AWS_REGION }}
+
+      - name: Configurar Terraform
+        uses: hashicorp/setup-terraform@v3
+
+      - name: Criar RDS e Lambda via Terraform
+        working-directory: ./infra
+        env:
+          TF_VAR_db_password: ${{ secrets.DB_PASSWORD }}
+        run: |
+          terraform init
+          terraform apply -auto-approve
+          echo "RDS_HOST=$(terraform output -raw rds_endpoint)" >> $GITHUB_ENV
+
+      - name: Instalar cliente PostgreSQL e criar tabelas (schema.sql)
+        run: |
+          sudo apt-get update && sudo apt-get install -y postgresql-client
+          PGPASSWORD="${{ secrets.DB_PASSWORD }}" psql \
+            -h "$RDS_HOST" \
+            -U autoflow_admin \
+            -d autoflow \
+            -f db/schema.sql
