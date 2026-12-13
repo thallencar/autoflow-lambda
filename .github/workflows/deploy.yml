@@ -3,7 +3,7 @@ name: Subir Lab AutoFlow (Infra + Banco + Lambda)
 on:
   workflow_dispatch: # Permite rodar manualmente pelo botão "Run workflow" no GitHub
   push:
-    branches: [ "main" ]
+    branches: [ "main, staging, developer, bruna" ]
 
 permissions:
   contents: read
