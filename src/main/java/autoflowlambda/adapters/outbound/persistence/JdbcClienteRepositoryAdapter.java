@@ -22,7 +22,8 @@ public class JdbcClienteRepositoryAdapter implements ClienteRepositoryPort {
 
     @Override
     public Optional<Cliente> buscarPorCpf(String cpfNormalizado) {
-        String sql = "SELECT id_cliente, nr_documento FROM tb_clientes WHERE nr_documento = ? LIMIT 1";
+        String sql = "SELECT id_cliente, nr_documento, st_cliente "
+                + "FROM tb_clientes WHERE nr_documento = ? LIMIT 1";
 
         Properties properties = new Properties();
         properties.setProperty("user", username);
@@ -40,7 +41,7 @@ public class JdbcClienteRepositoryAdapter implements ClienteRepositoryPort {
                     return Optional.empty();
                 }
 
-                StatusCliente status = StatusCliente.ATIVO;
+                StatusCliente status = StatusCliente.fromString(rs.getString("st_cliente"));
                 return Optional.of(new Cliente(
                         rs.getString("id_cliente"),
                         rs.getString("nr_documento"),
