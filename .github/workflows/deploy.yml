@@ -3,13 +3,14 @@ name: Subir Lab AutoFlow (Infra + Banco + Lambda)
 on:
   workflow_dispatch: # Permite rodar manualmente pelo botão "Run workflow" no GitHub
   push:
-    branches: [ "main", "staging", "developer", "bruna" ]
+    branches: [ "master", "bruna" ]
 
 permissions:
   contents: read
 
 jobs:
   deploy-lab:
+    if: github.ref == 'refs/heads/master' || github.ref == 'refs/heads/bruna'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout do código
@@ -22,9 +23,9 @@ jobs:
           java-version: "21"
           cache: "maven"
 
-      - name: Build Maven
+      - name: Build e testes Maven
         run: |
-          mvn -B clean package -DskipTests
+          mvn -B clean package
           cp target/autoflow-lambda-0.0.1-SNAPSHOT.jar target/lambda.jar
           ls -lh target/lambda.jar
 
@@ -38,15 +39,28 @@ jobs:
 
       - name: Configurar Terraform
         uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.10.5"
 
-      - name: Criar RDS e Lambda via Terraform
+      - name: Provisionar banco, Lambda e API Gateway via Terraform
         working-directory: ./infra
         env:
+          TF_VAR_aws_region: ${{ secrets.AWS_REGION }}
           TF_VAR_db_password: ${{ secrets.DB_PASSWORD }}
+          TF_VAR_jwt_secret: ${{ secrets.JWT_SECRET }}
+          TF_VAR_enable_app_proxy: ${{ vars.ENABLE_APP_PROXY || 'false' }}
+          TF_VAR_app_alb_listener_arn: ${{ vars.APP_ALB_LISTENER_ARN || '' }}
+          TF_VAR_app_vpc_link_subnet_ids: ${{ vars.APP_VPC_LINK_SUBNET_IDS || '[]' }}
+          TF_VAR_app_vpc_link_security_group_ids: ${{ vars.APP_VPC_LINK_SECURITY_GROUP_IDS || '[]' }}
+          TF_STATE_BUCKET: ${{ secrets.TF_STATE_BUCKET }}
         run: |
-          terraform init
+          terraform init -input=false \
+            -backend-config="bucket=$TF_STATE_BUCKET" \
+            -backend-config="region=${{ secrets.AWS_REGION }}" \
+            -backend-config="encrypt=true"
           terraform apply -auto-approve
           echo "RDS_HOST=$(terraform output -raw rds_endpoint)" >> $GITHUB_ENV
+          echo "Endpoint da API: $(terraform output -raw auth_api_url)"
 
       - name: Instalar cliente PostgreSQL e criar tabelas (schema.sql)
         run: |

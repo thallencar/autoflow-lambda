@@ -1,0 +1,49 @@
+openapi: 3.0.3
+info:
+  title: AutoFlow CPF Authentication API
+  description: Endpoint serverless para autenticar clientes pelo CPF e emitir JWT.
+  version: 1.0.0
+servers:
+  - url: https://r9e84aay94.execute-api.us-east-1.amazonaws.com
+paths:
+  /auth/cpf:
+    post:
+      summary: Autenticar cliente por CPF
+      operationId: autenticarPorCpf
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - cpf
+              properties:
+                cpf:
+                  type: string
+                  description: CPF do cliente, com ou sem pontuação.
+                  example: "52998224725"
+      responses:
+        "200":
+          description: Cliente autenticado; JWT emitido.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - accessToken
+                  - tokenType
+                properties:
+                  accessToken:
+                    type: string
+                  tokenType:
+                    type: string
+                    example: Bearer
+        "400":
+          description: CPF inválido.
+        "401":
+          description: Cliente não encontrado.
+        "403":
+          description: Cliente inativo.
+        "500":
+          description: Erro interno ao autenticar.

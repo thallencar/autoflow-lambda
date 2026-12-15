@@ -8,6 +8,8 @@ import autoflowlambda.ports.inbound.AutenticarPorCpfUseCase;
 import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.regex.Matcher;
@@ -32,6 +34,9 @@ public class AuthCpfLambdaHandler implements RequestHandler<Map<String, Object>,
             String body = input != null && input.get("body") != null
                     ? input.get("body").toString()
                     : "";
+            if (input != null && Boolean.TRUE.equals(input.get("isBase64Encoded"))) {
+                body = new String(Base64.getDecoder().decode(body), StandardCharsets.UTF_8);
+            }
 
             String cpf = input != null && input.get("cpf") != null
                     ? input.get("cpf").toString()

@@ -6,8 +6,12 @@ CREATE TABLE IF NOT EXISTS tb_clientes (
     tp_genero varchar(255) NOT NULL,
     nm_cliente varchar(255) NOT NULL,
     nr_telefone varchar(255) NOT NULL,
-    id_endereco uuid NOT NULL
+    id_endereco uuid NOT NULL,
+    st_cliente varchar(20) NOT NULL DEFAULT 'ATIVO'
 );
+
+ALTER TABLE tb_clientes
+    ADD COLUMN IF NOT EXISTS st_cliente varchar(20) NOT NULL DEFAULT 'ATIVO';
 
 CREATE TABLE IF NOT EXISTS tb_enderecos (
     id_endereco uuid NOT NULL PRIMARY KEY,
